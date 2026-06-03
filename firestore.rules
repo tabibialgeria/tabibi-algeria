@@ -1,0 +1,273 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true || 
+        request.auth.token.firebase.sign_in_provider == 'google.com' ||
+        request.auth.token.firebase.sign_in_provider == 'password' ||
+        request.auth.token.firebase.sign_in_provider == 'phone'
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'khelifa.learning@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 1536;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Helpers ---
+    function isTimestamp(val) {
+      return val is timestamp || val == null;
+    }
+
+    function isTimestampOrPlaceholder(val) {
+      return val is timestamp || val == null || (val.keys().hasAll(['__nanoseconds', '__seconds']));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidDoctorUpdate(data) {
+      return (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 100)) &&
+             (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 100)) &&
+             (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 100)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 500)) &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 100)) &&
+             (!('state' in data) || (data.state is string && data.state.size() <= 100)) &&
+             (!('clinicPhone' in data) || (data.clinicPhone is string && data.clinicPhone.size() <= 50)) &&
+             // Optional fields validation if present
+             (!('ownerId' in data) || (data.ownerId is string && data.ownerId.size() > 0)) &&
+             (!('isActive' in data) || (data.isActive is bool)) &&
+             (!('id' in data) || (data.id is string)) &&
+             (!('email' in data) || (data.email is string)) &&
+             (!('isPhoneVerified' in data) || (data.isPhoneVerified is bool)) &&
+             (!('googleMapsUrl' in data) || (data.googleMapsUrl is string && data.googleMapsUrl.size() <= 1000)) &&
+             (!('clinicPhone2' in data) || (data.clinicPhone2 is string && data.clinicPhone2.size() <= 50)) &&
+             (!('yearsExperience' in data) || (data.yearsExperience is int || data.yearsExperience is number)) &&
+             (!('isEmergencyAvailable' in data) || data.isEmergencyAvailable is bool) &&
+             (!('isVerified' in data) || data.isVerified is bool) &&
+             (!('profileViews' in data) || (data.profileViews is int || data.profileViews is number)) &&
+             (!('callClicks' in data) || (data.callClicks is int || data.callClicks is number)) &&
+             (!('mapClicks' in data) || (data.mapClicks is int || data.mapClicks is number)) &&
+             (!('whatsappClicks' in data) || (data.whatsappClicks is int || data.whatsappClicks is number)) &&
+             (!('recommendations' in data) || (data.recommendations is int || data.recommendations is number)) &&
+             (!('consultationFee' in data) || (data.consultationFee is string && data.consultationFee.size() <= 100)) &&
+             (!('workingHours' in data) || (data.workingHours is string || data.workingHours is map)) &&
+             (!('qualifications' in data) || data.qualifications is list) &&
+             (!('workingDays' in data) || data.workingDays is list) &&
+             (!('restDays' in data) || data.restDays is list) &&
+             (!('expertises' in data) || data.expertises is list) &&
+             (!('vacations' in data) || data.vacations is list) &&
+             (!('absences' in data) || data.absences is list) &&
+             (!('pastAbsences' in data) || data.pastAbsences is list) &&
+             (!('additionalServices' in data) || data.additionalServices is list) &&
+             (!('latitude' in data) || (data.latitude is number || data.latitude == null)) &&
+             (!('longitude' in data) || (data.longitude is number || data.longitude == null)) &&
+             (!('pastVacations' in data) || data.pastVacations is list) &&
+             (!('pastReplacements' in data) || data.pastReplacements is list) &&
+             (!('activationDate' in data) || (data.activationDate is string || data.activationDate == null)) &&
+             (!('expiryDate' in data) || (data.expiryDate is string || data.expiryDate == null)) &&
+             (!('appointmentsEnabled' in data) || data.appointmentsEnabled is bool) &&
+             (!('dailyAppointmentLimit' in data) || (data.dailyAppointmentLimit is int || data.dailyAppointmentLimit is number)) &&
+             (!('image' in data) || (data.image is string || data.image == null)) &&
+             (!('replacementDoctor' in data) || (data.replacementDoctor is map || data.replacementDoctor == null)) &&
+             (!('deactivationDate' in data) || (data.deactivationDate is string || data.deactivationDate == null)) &&
+             (!('createdAt' in data) || isTimestampOrPlaceholder(data.createdAt)) &&
+             (!('updatedAt' in data) || isTimestampOrPlaceholder(data.updatedAt));
+    }
+
+    function isValidDoctorCreate(data) {
+      return data.firstName is string && data.firstName.size() > 0 &&
+             data.lastName is string && data.lastName.size() > 0 &&
+             data.specialty is string && data.specialty.size() > 0 &&
+             data.address is string && data.address.size() > 0 &&
+             data.city is string && data.city.size() > 0 &&
+             data.state is string && data.state.size() > 0 &&
+             data.clinicPhone is string && data.clinicPhone.size() > 0 &&
+             isValidDoctorUpdate(data);
+    }
+
+    function isValidAppointment(data) {
+      return data.doctorId is string && data.doctorId.size() > 0 &&
+             data.patientName is string && data.patientName.size() > 0 && data.patientName.size() <= 200 &&
+             data.patientPhone is string && data.patientPhone.size() > 0 && data.patientPhone.size() <= 30 &&
+             data.date is string && data.date.size() > 0 &&
+             (!('time' in data) || (data.time is string)) &&
+             (!('originalDate' in data) || (data.originalDate is string)) &&
+             (!('isExamined' in data) || (data.isExamined is bool)) &&
+             data.status in ['pending', 'confirmed', 'cancelled', 'postponed'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.recipientId is string && data.recipientId.size() > 0 &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 1000 &&
+             data.type in ['appointment_new', 'appointment_confirmed', 'appointment_cancelled', 'platform_update', 'info'] &&
+             data.read is bool &&
+             data.createdAt is timestamp &&
+             (!('link' in data) || (data.link is string && data.link.size() <= 500));
+    }
+
+    // --- Collection: Doctors ---
+    match /doctors/{doctorId} {
+      allow get: if isValidId(doctorId) && (
+        (isSignedIn() && request.auth.uid == doctorId) ||
+        existing().isActive == true || 
+        isAdmin() || 
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+
+      allow list: if 
+        (resource.data.isActive == true) || 
+        isAdmin() || 
+        (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() && 
+                      isValidId(doctorId) &&
+                      incoming().ownerId == request.auth.uid &&
+                      incoming().isActive == false &&
+                      // Enforce document ID matches user ID for simplicity/security
+                      (request.auth.uid == doctorId);
+
+      allow update: if isValidId(doctorId) && (
+        isAdmin() || 
+        (
+          // Owner or self-record update
+          (isSignedIn() && (request.auth.uid == doctorId || existing().ownerId == request.auth.uid)) &&
+          // Cannot change ownership
+          incoming().ownerId == existing().ownerId &&
+          (
+            // Action: Full Profile Edit
+            (
+              incoming().isActive == existing().isActive &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'firstName', 'lastName', 'specialty', 'address', 'city', 'state', 
+                'googleMapsUrl', 'clinicPhone2', 'clinicPhone', 'workingHours', 
+                'restDays', 'vacations', 'updatedAt', 'qualifications', 'workingDays', 
+                'yearsExperience', 'isEmergencyAvailable', 'consultationFee', 
+                'additionalServices', 'latitude', 'longitude', 'appointmentsEnabled', 
+                'dailyAppointmentLimit', 'image', 'replacementDoctor', 'pastVacations', 
+                'pastReplacements', 'bio', 'pricing', 'imageUrl', 'lastVisitAt', 'phoneVerifiedAt', 'isPhoneVerified', 'expertises',
+                'absences', 'pastAbsences'
+              ])
+            ) ||
+            // Action: Admin specific activation
+            (
+              isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+                'isActive', 'isPromoted', 'promotionExpiresAt', 'verificationStatus', 'rejoindreAt', 'updatedAt'
+              ])
+            )
+          )
+        ) ||
+        // Action: Stats Interaction (Public)
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'profileViews', 'callClicks', 'mapClicks', 'whatsappClicks', 'recommendations'
+          ])
+        )
+      );
+
+      allow delete: if isAdmin() || (isSignedIn() && (request.auth.uid == doctorId || existing().ownerId == request.auth.uid));
+    }
+
+    // --- Collection: Appointments ---
+    match /appointments/{appointmentId} {
+      allow get: if (isSignedIn() && (resource.data.doctorId == request.auth.uid || isAdmin())) ||
+                    (resource.data.doctorId != null);
+      
+      allow list: if (isSignedIn() && (resource.data.doctorId == request.auth.uid || isAdmin())) ||
+                     (request.query.limit <= 100);
+
+      allow create: if isValidAppointment(incoming()) && 
+                      (
+                        incoming().status == 'pending' || 
+                        (incoming().status == 'confirmed' && (
+                          (isSignedIn() && incoming().doctorId == request.auth.uid) ||
+                          (get(/databases/$(database)/documents/doctors/$(incoming().doctorId)).data.appointmentsEnabled == true)
+                        ))
+                      ) &&
+                      incoming().createdAt == request.time &&
+                      exists(/databases/$(database)/documents/doctors/$(incoming().doctorId));
+
+      allow update: if isSignedIn() && 
+                      isValidId(appointmentId) &&
+                      isValidAppointment(incoming()) &&
+                      (
+                        isAdmin() ||
+                        (
+                          resource.data.doctorId == request.auth.uid &&
+                          incoming().doctorId == existing().doctorId &&
+                          incoming().createdAt == existing().createdAt &&
+                          incoming().diff(existing()).affectedKeys().hasAny(['status', 'date', 'isExamined'])
+                        )
+                      );
+                      
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.doctorId == request.auth.uid);
+    }
+
+    // --- Collection: Admins ---
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only manageable via Firebase Console or special script
+    }
+
+    // --- Collection: Notifications ---
+    match /notifications/{notificationId} {
+      allow list: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+      
+      allow create: if (isSignedIn() || incoming().type in ['appointment_new', 'appointment_confirmed']) && 
+                       isValidNotification(incoming()) && 
+                       incoming().read == false &&
+                       incoming().createdAt == request.time;
+                       
+      allow update: if isSignedIn() && 
+                       resource.data.recipientId == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
+                       incoming().read is bool;
+                       
+      allow delete: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+    }
+
+    // --- Collection: Support Messages ---
+    match /support_messages/{messageId} {
+      allow create: if 
+        isValidId(messageId) &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 200 &&
+        incoming().email is string && incoming().email.matches('^.+@.+$') &&
+        incoming().subject is string && incoming().subject.size() > 0 &&
+        incoming().message is string && incoming().message.size() > 0 && incoming().message.size() <= 2000 &&
+        incoming().status == 'unread' &&
+        incoming().createdAt == request.time;
+      
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

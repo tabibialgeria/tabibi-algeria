@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "Doctor": {
+      "title": "Doctor",
+      "description": "Doctor profile and clinic information",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string", "description": "First name" },
+        "lastName": { "type": "string", "description": "Last name" },
+        "specialty": { "type": "string", "description": "Medical specialty" },
+        "address": { "type": "string", "description": "Clinic address" },
+        "city": { "type": "string", "description": "City" },
+        "state": { "type": "string", "description": "State (Wilaya) - ID or Name" },
+        "googleMapsUrl": { "type": "string", "description": "Google Maps link" },
+        "clinicPhone": { "type": "string", "description": "Clinic's phone number" },
+        "clinicPhone2": { "type": "string", "description": "Clinic's secondary phone number" },
+        "workingHours": { "type": "string", "description": "Working hours description" },
+        "restDays": { "type": "array", "items": { "type": "string" }, "description": "Days off" },
+        "isActive": { "type": "boolean", "description": "Admin approval status" },
+        "ownerId": { "type": "string", "description": "Firebase Auth UID" },
+        "isPhoneVerified": { "type": "boolean", "description": "Strictly verified via SMS - Set only by logic" },
+        "isVerified": { "type": "boolean", "description": "Profile verification badge" },
+        "profileViews": { "type": "integer", "description": "Number of times the profile was viewed" },
+        "callClicks": { "type": "integer", "description": "Number of times the phone button was clicked" },
+        "mapClicks": { "type": "integer", "description": "Number of times navigation was clicked" },
+        "whatsappClicks": { "type": "integer", "description": "Number of times whatsapp was clicked" },
+        "recommendations": { "type": "integer", "description": "Number of recommendations/likes" },
+        "latitude": { "type": "number", "description": "Latitude for clinic location" },
+        "longitude": { "type": "number", "description": "Longitude for clinic location" },
+        "vacations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "startDate": { "type": "string", "format": "date" },
+              "endDate": { "type": "string", "format": "date" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "absences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string", "format": "date" },
+              "isFullDay": { "type": "boolean" },
+              "startTime": { "type": "string" },
+              "endTime": { "type": "string" },
+              "reason": { "type": "string" }
+            },
+            "required": ["date", "isFullDay"]
+          },
+          "description": "Active scheduled absences"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "activationDate": { "type": "string", "format": "date-time", "description": "Date when profile was activated" },
+        "expiryDate": { "type": "string", "format": "date-time", "description": "Date when profile expires" },
+        "appointmentsEnabled": { "type": "boolean", "description": "Whether automated appointments are active" },
+        "dailyAppointmentLimit": { "type": "integer", "description": "Maximum number of patients per day" },
+        "replacementDoctor": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "startDate": { "type": "string", "format": "date" },
+            "endDate": { "type": "string", "format": "date" },
+            "image": { "type": "string" }
+          }
+        },
+        "pastReplacements": {
+          "type": "array",
+          "items": { "type": "object", "$ref": "#/entities/Doctor/properties/replacementDoctor" },
+          "description": "History of previous substitutions"
+        },
+        "pastVacations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "startDate": { "type": "string", "format": "date" },
+              "endDate": { "type": "string", "format": "date" },
+              "reason": { "type": "string" }
+            }
+          },
+          "description": "History of previous vacations"
+        },
+        "pastAbsences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string", "format": "date" },
+              "isFullDay": { "type": "boolean" },
+              "startTime": { "type": "string" },
+              "endTime": { "type": "string" },
+              "reason": { "type": "string" }
+            },
+            "required": ["date", "isFullDay"]
+          },
+          "description": "History of previous absences"
+        }
+      },
+      "required": ["firstName", "lastName", "specialty", "address", "city", "state", "clinicPhone", "ownerId"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Medical appointment booking",
+      "type": "object",
+      "properties": {
+        "doctorId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "patientPhone": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "time": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled", "postponed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["doctorId", "patientName", "patientPhone", "date", "time", "status"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "User with admin privileges",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" }
+      },
+      "required": ["uid"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System or user notifications",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "description": "UID of the user receiving the notification" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["appointment_new", "appointment_cancelled", "platform_update", "info"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "link": { "type": "string", "description": "Optional link to a dashboard tab or page" }
+      },
+      "required": ["recipientId", "title", "message", "type", "read", "createdAt"]
+    },
+    "SupportMessage": {
+      "title": "Support Message",
+      "description": "Contact form submissions for site support",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["unread", "read", "replied"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string", "description": "Optional UID if logged in" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "doctors/{doctorId}": {
+      "schema": "Doctor",
+      "description": "Collection of doctor profiles"
+    },
+    "admins/{adminId}": {
+      "schema": "Admin",
+      "description": "Collection of admin users"
+    },
+    "appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Collection of medical appointments"
+    },
+    "notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "User notifications"
+    },
+    "support_messages/{messageId}": {
+      "schema": "SupportMessage",
+      "description": "Inquiries from the contact form"
+    }
+  }
+}

@@ -1,0 +1,120 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Cairo", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-primary: #0B9A8B;
+  --color-brand-secondary: #1D4ED8;
+  --color-brand-surface: #F8FAFC;
+  --color-brand-surface-dark: #0F172A;
+}
+
+@layer base {
+  @media print {
+    @page {
+      margin: 0;
+      size: auto;
+    }
+    /* Hide EVERYTHING under root and any other top-level elements */
+    #root, .main-dashboard-container, aside, nav, header, footer {
+      display: none !important;
+    }
+    /* Hide non-print elements explicitly */
+    .no-print, .print-hidden, [class*="print:hidden"] {
+      display: none !important;
+    }
+    /* Ensure the print section is the ONLY thing visible and starts at top */
+    .print-only-section {
+      display: block !important;
+      visibility: visible !important;
+      width: 100% !important;
+      background: white !important;
+      position: relative !important;
+      z-index: 9999 !important;
+      padding: 2cm !important;
+      margin: 0 !important;
+    }
+    body, html {
+      background: white !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .break-inside-avoid {
+      break-inside: avoid;
+    }
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-brand-surface text-slate-900 font-sans transition-colors duration-300;
+  }
+  .dark body {
+    @apply bg-brand-surface-dark text-slate-100;
+  }
+}
+
+.auth-popup {
+  @apply fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm;
+}
+
+.btn-primary {
+  @apply px-4 py-2 bg-brand-primary text-white rounded-lg hover:opacity-90 transition-all font-medium text-center flex items-center justify-center gap-2;
+}
+
+.btn-secondary {
+  @apply px-4 py-2 bg-brand-secondary text-white rounded-lg hover:opacity-90 transition-all font-medium text-center flex items-center justify-center gap-2;
+}
+
+.input-field {
+  @apply w-full px-4 py-2 border border-slate-200 dark:border-slate-800 dark:bg-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-brand-primary outline-none transition-all;
+}
+
+@layer utilities {
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+  }
+  
+  .dark .custom-scrollbar {
+    scrollbar-color: #334155 transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    height: 10px;
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 10px;
+  }
+  
+  .dark .custom-scrollbar::-webkit-scrollbar-track {
+    background: #1e293b;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 10px;
+    border: 2px solid #f1f5f9;
+  }
+
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #475569;
+    border: 2px solid #1e293b;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}

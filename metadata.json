@@ -1,0 +1,6 @@
+{
+  "name": "طبيبي-الجزائر",
+  "description": "منصة لتسجيل وعرض عيادات الأطباء في الجزائر بميزة البحث والتحقق من الهوية.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
